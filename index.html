@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>건설현장 공종별 안전점검 체크리스트 &amp; TBM 요약</title>
+  <meta
+    name="description"
+    content="건설현장 4대 주요 공종(가설·토공·철골콘크리트·설비배관덕트) 작업 전 안전점검(TBM) 체크리스트 및 조치필요 리포트 웹서비스"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- 상단 헤더 -->
+  <header class="app-header no-print">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">건설현장 공종별 안전점검 &amp; TBM</h1>
+            <span class="model-badge" title="로컬 저장소(localStorage) 기반 즉시 실행형 과제 데모">
+              과제용 간이 점검 모델
+            </span>
+          </div>
+          <p class="brand-subtitle">
+            작업 전 위험요인 확인 · 실시간 점검 현황 · 조치필요 항목 자동 리포트
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="save-indicator" id="saveIndicator" aria-live="polite">
+          <span class="save-dot"></span>
+          <span id="saveIndicatorText">로컬 자동 저장됨</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnLoadDemo" title="시연용 샘플 점검 데이터를 입력합니다">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          시연용 예시 채우기
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 전용 공식 리포트 헤더 -->
+  <section class="print-only print-header" aria-hidden="true">
+    <div class="print-header-top">
+      <div>
+        <div class="print-kicker">CONSTRUCTION SITE SAFETY INSPECTION &amp; TBM REPORT</div>
+        <h1 class="print-title">건설현장 공종별 안전점검 및 TBM 결과 보고서</h1>
+      </div>
+      <div class="print-sign-box">
+        <div class="sign-cell">
+          <span class="sign-label">점검자</span>
+          <span class="sign-space" id="printSignInspector"></span>
+        </div>
+        <div class="sign-cell">
+          <span class="sign-label">현장소장</span>
+          <span class="sign-space"></span>
+        </div>
+      </div>
+    </div>
+    <table class="print-meta-table">
+      <tbody>
+        <tr>
+          <th>현장명</th>
+          <td id="printSiteName">-</td>
+          <th>점검일자</th>
+          <td id="printDate">-</td>
+        </tr>
+        <tr>
+          <th>점검자</th>
+          <td id="printInspector">-</td>
+          <th>점검 대상 공종</th>
+          <td id="printTradeScope">-</td>
+        </tr>
+        <tr>
+          <th>점검 요약</th>
+          <td colspan="3" id="printSummaryLine">-</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 메인 컨테이너 -->
+  <main class="container main-content">
+    <!-- 1. 현장 기본정보 입력 바 & 공종 선택 -->
+    <section class="card site-info-card no-print" aria-label="현장 기본정보 및 공종 선택">
+      <div class="site-info-grid">
+        <div class="field-group">
+          <label for="siteName" class="field-label">현장명</label>
+          <input
+            type="text"
+            id="siteName"
+            class="field-input"
+            placeholder="예: OO 복합신축공사 현장"
+            maxlength="60"
+          />
+        </div>
+        <div class="field-group">
+          <label for="inspectionDate" class="field-label">점검일자</label>
+          <input type="date" id="inspectionDate" class="field-input" />
+        </div>
+        <div class="field-group">
+          <label for="inspectorName" class="field-label">점검자</label>
+          <input
+            type="text"
+            id="inspectorName"
+            class="field-input"
+            placeholder="예: 홍길동 (안전관리자)"
+            maxlength="40"
+          />
+        </div>
+        <div class="field-group">
+          <label for="tradeSelect" class="field-label">공종 선택</label>
+          <select id="tradeSelect" class="field-input field-select" aria-label="공종 선택 드롭다운">
+            <option value="all">전체 보기 (4개 공종 · 24개 항목)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 공종 탭 바 -->
+      <div class="trade-tabs-wrap">
+        <div class="trade-tabs" id="tradeTabs" role="tablist" aria-label="공종별 탭 선택">
+          <!-- JS에서 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 실시간 점검 현황 KPI 요약 바 -->
+    <section class="kpi-grid no-print" aria-label="실시간 점검 요약 지표">
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">전체 점검 항목</span>
+          <span class="kpi-scope-tag" id="kpiScopeTag">전체 공종</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpiTotalCount">0</strong>
+          <span class="kpi-unit">개 항목</span>
+        </div>
+        <p class="kpi-subtext" id="kpiCheckedSubtext">점검 완료 0개 · 미점검 0개</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">점검 완료율</span>
+          <span class="kpi-percent-badge" id="kpiProgressBadge">0%</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpiCompletionRate">0%</strong>
+          <span class="kpi-unit" id="kpiStatusMix">양호 0 · 해당없음 0</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="kpiProgressBarWrap">
+          <div class="progress-fill" id="kpiProgressFill" style="width: 0%"></div>
+        </div>
+      </article>
+
+      <article class="kpi-card kpi-card-alert" id="kpiActionCard">
+        <div class="kpi-header">
+          <span class="kpi-label">조치필요 항목</span>
+          <span class="kpi-alert-pill" id="kpiActionPill">양호</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpiActionCount">0</strong>
+          <span class="kpi-unit">건</span>
+        </div>
+        <p class="kpi-subtext" id="kpiActionSubtext">현재 시정조치가 필요한 항목이 없습니다.</p>
+      </article>
+    </section>
+
+    <!-- 3. 공종별 핵심 위험 요인 카드 -->
+    <section class="hazard-section no-print" id="hazardSection" aria-label="공종별 핵심 위험 요인 및 TBM 주의사항">
+      <!-- JS에서 동적 렌더링 -->
+    </section>
+
+    <!-- 4. 본문 2단 레이아웃: 좌측 체크리스트 / 우측 결과 요약 & 내보내기 -->
+    <div class="workspace-grid">
+      <!-- 좌측: 인터랙티브 안전점검 체크리스트 -->
+      <section class="checklist-column" aria-label="안전점검 체크리스트">
+        <div class="section-toolbar no-print">
+          <div class="toolbar-title-group">
+            <h2 class="section-title" id="checklistHeading">안전점검 체크리스트</h2>
+            <span class="item-count-pill" id="visibleItemCount">0건 표시</span>
+          </div>
+
+          <div class="filter-chips" id="statusFilterChips" role="group" aria-label="점검 상태 필터">
+            <button type="button" class="filter-chip is-active" data-filter="all">전체</button>
+            <button type="button" class="filter-chip" data-filter="pending">미점검</button>
+            <button type="button" class="filter-chip" data-filter="pass">양호</button>
+            <button type="button" class="filter-chip" data-filter="action">조치필요</button>
+            <button type="button" class="filter-chip" data-filter="na">해당없음</button>
+          </div>
+        </div>
+
+        <div id="checklistContainer" class="checklist-groups">
+          <!-- JS에서 공종별 그룹 및 항목 렌더링 -->
+        </div>
+      </section>
+
+      <!-- 우측: 점검 결과 요약 리포트 및 내보내기 패널 -->
+      <aside class="report-column" aria-label="점검 결과 요약 리포트">
+        <div class="card report-card">
+          <div class="report-card-header">
+            <div>
+              <span class="report-kicker">TBM ACTION SUMMARY</span>
+              <h2 class="report-title">점검 결과 요약 리포트</h2>
+            </div>
+            <span class="report-count-badge" id="reportActionBadge">조치필요 0건</span>
+          </div>
+
+          <!-- 요약 통계 미니 바 -->
+          <div class="report-mini-stats no-print">
+            <div class="mini-stat">
+              <span class="mini-stat-label">전체 완료율</span>
+              <strong class="mini-stat-val" id="reportOverallRate">0%</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">양호</span>
+              <strong class="mini-stat-val text-pass" id="reportPassCount">0</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">조치필요</span>
+              <strong class="mini-stat-val text-action" id="reportActionCount">0</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">해당없음</span>
+              <strong class="mini-stat-val text-muted" id="reportNaCount">0</strong>
+            </div>
+          </div>
+
+          <!-- 조치필요 항목 자동 요약 리스트 -->
+          <div class="action-summary-section">
+            <div class="action-summary-header">
+              <h3>위험 · 시정조치 필요 목록</h3>
+              <span class="action-scope-hint" id="actionScopeHint">전체 4개 공종 기준</span>
+            </div>
+            <div id="actionSummaryList" class="action-summary-list">
+              <!-- JS에서 동적 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 내보내기 및 초기화 버튼 -->
+          <div class="report-actions no-print">
+            <button type="button" class="btn btn-primary btn-block" id="btnCopyReport">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              결과 텍스트 복사
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-block" id="btnPrintReport">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              인쇄 / PDF 저장
+            </button>
+
+            <button type="button" class="btn btn-danger-outline btn-block" id="btnResetChecklist">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="1 4 1 10 7 10" />
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+              </svg>
+              점검 초기화
+            </button>
+          </div>
+
+          <p class="report-footnote no-print">
+            * 모든 점검 내용과 메모는 현재 브라우저의 <code>localStorage</code>에 자동 저장됩니다.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="app-footer no-print">
+    <div class="container footer-inner">
+      <span>건설현장 공종별 안전점검 체크리스트 &amp; TBM 요약 웹서비스</span>
+      <span>과제 제출용 프론트엔드 프로토타입 · 산업안전보건 기준 기반 간이 모델</span>
+    </div>
+  </footer>
+
+  <!-- 초기화 확인 모달 -->
+  <div class="modal-backdrop no-print" id="resetModal" hidden aria-modal="true" role="dialog" aria-labelledby="resetModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="resetModalTitle">점검 내용을 초기화할까요?</h3>
+        <button type="button" class="modal-close" id="btnCloseResetModal" aria-label="닫기">&times;</button>
+      </div>
+      <p class="modal-body-text">
+        체크된 모든 점검 결과와 작성한 비고(메모)가 삭제됩니다. 현장 기본정보를 유지하거나 함께 초기화할 수 있습니다.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnCancelReset">취소</button>
+        <button type="button" class="btn btn-secondary" id="btnResetChecksOnly">체크리스트만 초기화</button>
+        <button type="button" class="btn btn-danger" id="btnResetAll">전체 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div class="toast-container no-print" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 데이터 및 앱 스크립트 (file:// 직접 실행 호환을 위해 일반 script 로드) -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
